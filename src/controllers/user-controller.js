@@ -16,12 +16,12 @@ const create = async (req, res) => {
             err: {}
         });
     } catch (error) {
-        // console.log(error);
-        return res.status(error.statusCode).json({
-            message: error.message,
+        console.log(error);
+        return res.status(error.statusCode || 500).json({
+            message: error.message || 'Something went wrong',
             data: {},
             success: false,
-            err: error.explanation
+            err: error.explanation || error.message
         });
     }
 }
@@ -67,7 +67,7 @@ const isAuthenticated = async (req, res) => {
     }
 }
 
-const isAdmin = async(req, res) => {
+const isAdmin = async (req, res) => {
     try {
         const response = await userService.isAdmin(req.body.id);
         return res.status(200).json({
@@ -87,9 +87,31 @@ const isAdmin = async(req, res) => {
     }
 }
 
+const getUserById = async (req, res) => {
+    try {
+        const userId = req.params.id;
+        const response = await userService.getUserById(userId);
+        return res.status(200).json({
+            success: true,
+            message: 'Successfully fetched user',
+            data: response,
+            err: {}
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            message: 'Something went wrong',
+            data: {},
+            success: false,
+            err: error
+        });
+    }
+}
+
 module.exports = {
     create,
     signIn,
     isAuthenticated,
-    isAdmin
+    isAdmin,
+    getUserById
 }
