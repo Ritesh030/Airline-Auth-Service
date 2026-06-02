@@ -1,5 +1,5 @@
 const validateUserAuth = (req, res, next) => {
-    if(!req.body.email || !req.body.password) {
+    if (!req.body.email || !req.body.password) {
         return res.status(400).json({
             success: false,
             data: {},
@@ -11,7 +11,7 @@ const validateUserAuth = (req, res, next) => {
 }
 
 const validateIsAdminRequest = (req, res, next) => {
-    if(!req.body.id) {
+    if (!req.body.id) {
         return res.status(400).json({
             success: false,
             data: {},

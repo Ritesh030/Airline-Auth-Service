@@ -1,5 +1,6 @@
+const { StatusCodes } = require('http-status-codes');
 const { User, Role } = require('../models/index');
-const ValidationError = require('../utils/validation-error');
+const { AppError, buildAppError } = require('../utils');
 
 class UserRepository {
 
@@ -8,11 +9,8 @@ class UserRepository {
             const user = await User.create(data);
             return user;
         } catch (error) {
-            if(error.name == 'SequelizeValidationError') {
-                throw new ValidationError(error);
-            }
-            console.log("Something went wrong on repository layer");
-            throw error;
+            console.error('[ERROR] Error creating user:', error.message);
+            throw buildAppError(error, { serviceName: 'AuthService', controllerName: 'create' });
         }
     }
 
@@ -25,8 +23,8 @@ class UserRepository {
             });
             return true;
         } catch (error) {
-            console.log("Something went wrong on repository layer");
-            throw error;
+            console.error('[ERROR] Error deleting user:', error.message);
+            throw buildAppError(error, { serviceName: 'AuthService', controllerName: 'destroy' });
         }
     }
 
@@ -37,20 +35,22 @@ class UserRepository {
             });
             return user;
         } catch (error) {
-            console.log("Something went wrong on repository layer");
-            throw error;
+            console.error('[ERROR] Error fetching user by id:', error.message);
+            throw buildAppError(error, { serviceName: 'AuthService', controllerName: 'getById' });
         }
     }
 
     async getByEmail(userEmail) {
         try {
-            const user = await User.findOne({where: {
-                email: userEmail
-            }});
+            const user = await User.findOne({
+                where: {
+                    email: userEmail
+                }
+            });
             return user;
         } catch (error) {
-            console.log("Something went wrong on repository layer");
-            throw error;
+            console.error('[ERROR] Error fetching user by email:', error.message);
+            throw buildAppError(error, { serviceName: 'AuthService', controllerName: 'getByEmail' });
         }
     }
 
@@ -62,10 +62,13 @@ class UserRepository {
                     name: 'ADMIN'
                 }
             });
-            return user.hasRole(adminRole);
+
+            // For many-to-many relationships Sequelize creates helper methods such as: getRoles(), addRole(role), addRoles(roles), removeRole(role), hasRole(role), hasRoles(roles), setRoles(roles)
+            // Auto-generated(hasRole) by Sequelize becase of many-to-many association (User <-> Role) creats third table(UserRoles)
+            return user.hasRole(adminRole); // runs this internally -- { SELECT * FROM UserRoles WHERE userId = 1 AND roleId = 1 }
         } catch (error) {
-            console.log("Something went wrong on repository layer");
-            throw error;
+            console.error('[ERROR] Error checking admin role:', error.message);
+            throw buildAppError(error, { serviceName: 'AuthService', controllerName: 'isAdmin' });
         }
     }
 }

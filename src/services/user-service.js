@@ -3,61 +3,11 @@ const bcrypt = require('bcrypt');
 
 const UserRepository = require('../repository/user-repository');
 const { JWT_KEY } = require('../config/serverConfig');
-const AppErrors = require('../utils/error-handler');
+const { buildAppError } = require('../utils/errorHandler');
 
 class UserService {
     constructor() {
         this.userRepository = new UserRepository();
-    }
-
-    async create(data) {
-        try {
-            const user = await this.userRepository.create(data);
-            return user;
-        } catch (error) {
-            if (error.name == 'SequelizeValidationError') {
-                throw error;
-            }
-            console.log("Something went wrong in the service layer");
-            throw error;
-        }
-    }
-
-    async signIn(email, plainPassword) {
-        try {
-            // step 1-> fetch the user using the email
-            const user = await this.userRepository.getByEmail(email);
-            // step 2-> compare incoming plain password with stores encrypted password
-            const passwordsMatch = this.checkPassword(plainPassword, user.password);
-
-            if (!passwordsMatch) {
-                console.log("Password doesn't match");
-                throw { error: 'Incorrect password' };
-            }
-            // step 3-> if passwords match then create a token and send it to the user
-            const newJWT = this.createToken({ email: user.email, id: user.id });
-            return newJWT;
-        } catch (error) {
-            console.log("Something went wrong in the sign in process");
-            throw error;
-        }
-    }
-
-    async isAuthenticated(token) {
-        try {
-            const response = this.verifyToken(token);
-            if (!response) {
-                throw { error: 'Invalid token' }
-            }
-            const user = await this.userRepository.getById(response.id);
-            if (!user) {
-                throw { error: 'No user with the corresponding token exists' };
-            }
-            return user.id;
-        } catch (error) {
-            console.log("Something went wrong in the auth process");
-            throw error;
-        }
     }
 
     createToken(user) {
@@ -65,8 +15,7 @@ class UserService {
             const result = jwt.sign(user, JWT_KEY, { expiresIn: '1d' });
             return result;
         } catch (error) {
-            console.log("Something went wrong in token creation");
-            throw error;
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'createToken' });
         }
     }
 
@@ -75,8 +24,7 @@ class UserService {
             const response = jwt.verify(token, JWT_KEY);
             return response;
         } catch (error) {
-            console.log("Something went wrong in token validation", error);
-            throw error;
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'verifyToken' });
         }
     }
 
@@ -84,17 +32,55 @@ class UserService {
         try {
             return bcrypt.compareSync(userInputPlainPassword, encryptedPassword);
         } catch (error) {
-            console.log("Something went wrong in password comparison");
-            throw error;
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'checkPassword' });
         }
     }
 
-    isAdmin(userId) {
+    async create(data) {
+        try {
+            const user = await this.userRepository.create(data);
+            return user;
+        } catch (error) {
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'create' });
+        }
+    }
+
+    async signIn(email, plainPassword) {
+        try {
+            const user = await this.userRepository.getByEmail(email);
+            const passwordsMatch = this.checkPassword(plainPassword, user.password);
+
+            if (!passwordsMatch) {
+                throw buildAppError(new Error('Incorrect password'), { serviceName: 'UserService', controllerName: 'signIn' });
+            }
+            const newJWT = this.createToken({ email: user.email, id: user.id });
+            return newJWT;
+        } catch (error) {
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'signIn' });
+        }
+    }
+
+    async isAuthenticated(token) {
+        try {
+            const response = this.verifyToken(token);
+            if (!response) {
+                throw buildAppError(new Error('Invalid token'), { serviceName: 'UserService', controllerName: 'isAuthenticated' });
+            }
+            const user = await this.userRepository.getById(response.id);
+            if (!user) {
+                throw buildAppError(new Error('No user with the corresponding token exists'), { serviceName: 'UserService', controllerName: 'isAuthenticated' });
+            }
+            return user.id;
+        } catch (error) {
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'isAuthenticated' });
+        }
+    }
+
+    async isAdmin(userId) {
         try {
             return this.userRepository.isAdmin(userId);
         } catch (error) {
-            console.log("Something went wrong in service layer");
-            throw error;
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'isAdmin' });
         }
     }
 
@@ -102,12 +88,11 @@ class UserService {
         try {
             const user = await this.userRepository.getById(userId);
             if (!user) {
-                throw new AppErrors('User not found', 404);
+                throw buildAppError(new Error('User not found'), { serviceName: 'UserService', controllerName: 'getUserById' });
             }
             return user;
         } catch (error) {
-            console.log("Something went wrong in getting user");
-            throw error;
+            throw buildAppError(error, { serviceName: 'UserService', controllerName: 'getUserById' });
         }
     }
 }

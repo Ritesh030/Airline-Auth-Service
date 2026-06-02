@@ -1,5 +1,6 @@
-const { response } = require('express');
+const { StatusCodes } = require('http-status-codes');
 const UserService = require('../services/user-service');
+const { sendSuccessResponse, sendErrorResponse } = require('../utils');
 
 const userService = new UserService();
 
@@ -9,40 +10,18 @@ const create = async (req, res) => {
             email: req.body.email,
             password: req.body.password
         });
-        return res.status(201).json({
-            success: true,
-            message: 'Successfully created a new user',
-            data: response,
-            err: {}
-        });
+        return sendSuccessResponse(res, StatusCodes.CREATED, 'Successfully created a new user', response, []);
     } catch (error) {
-        console.log(error);
-        return res.status(error.statusCode || 500).json({
-            message: error.message || 'Something went wrong',
-            data: {},
-            success: false,
-            err: error.explanation || error.message
-        });
+        return sendErrorResponse(res, error);
     }
 }
 
 const signIn = async (req, res) => {
     try {
         const response = await userService.signIn(req.body.email, req.body.password);
-        return res.status(200).json({
-            success: true,
-            data: response,
-            err: {},
-            message: 'Successfully signed in'
-        });
+        return sendSuccessResponse(res, StatusCodes.OK, 'Successfully signed in', response, []);
     } catch (error) {
-        console.log(error);
-        return res.status(500).json({
-            message: 'Something went wrong',
-            data: {},
-            success: false,
-            err: error
-        });
+        return sendErrorResponse(res, error);
     }
 }
 
@@ -50,40 +29,18 @@ const isAuthenticated = async (req, res) => {
     try {
         const token = req.headers['x-access-token'];
         const response = await userService.isAuthenticated(token);
-        return res.status(200).json({
-            success: true,
-            err: {},
-            data: response,
-            message: 'user is authenticated and token is valid'
-        });
+        return sendSuccessResponse(res, StatusCodes.OK, 'user is authenticated and token is valid', response, []);
     } catch (error) {
-        console.log(error);
-        return res.status(500).json({
-            message: 'Something went wrong',
-            data: {},
-            success: false,
-            err: error
-        });
+        return sendErrorResponse(res, error);
     }
 }
 
 const isAdmin = async (req, res) => {
     try {
         const response = await userService.isAdmin(req.body.id);
-        return res.status(200).json({
-            data: response,
-            err: {},
-            success: true,
-            message: 'Successfully fetched whether user is admin or not'
-        })
+        return sendSuccessResponse(res, StatusCodes.OK, 'Successfully fetched whether user is admin or not', response, []);
     } catch (error) {
-        console.log(error);
-        return res.status(500).json({
-            message: 'Something went wrong',
-            data: {},
-            success: false,
-            err: error
-        });
+        return sendErrorResponse(res, error);
     }
 }
 
@@ -91,20 +48,9 @@ const getUserById = async (req, res) => {
     try {
         const userId = req.params.id;
         const response = await userService.getUserById(userId);
-        return res.status(200).json({
-            success: true,
-            message: 'Successfully fetched user',
-            data: response,
-            err: {}
-        });
+        return sendSuccessResponse(res, StatusCodes.OK, 'Successfully fetched user', response, []);
     } catch (error) {
-        console.log(error);
-        return res.status(500).json({
-            message: 'Something went wrong',
-            data: {},
-            success: false,
-            err: error
-        });
+        return sendErrorResponse(res, error);
     }
 }
 

@@ -28,7 +28,7 @@ router.get(
 );
 
 router.get(
-    '/auth/user/:id',
+    '/auth/:id',
     UserController.getUserById
 );
 
